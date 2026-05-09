@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>InstaFlow — Comment Automation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #e040fb;
+    --accent2: #7c4dff;
+    --accent-glow: rgba(224,64,251,0.18);
+    --green: #00e676;
+    --red: #ff1744;
+    --text: #f0f0fa;
+    --muted: #6b6b8a;
+    --card-radius: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 32px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    padding: 0 24px 32px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  .nav-icon { font-size: 18px; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    background: rgba(0,230,118,0.1);
+    color: var(--green);
+  }
+
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ── Main ── */
+  .main {
+    margin-left: 240px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    padding: 24px 36px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: -0.5px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    padding: 28px 36px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700; }
+
+  /* ── Content area ── */
+  .content { padding: 0 36px 36px; flex: 1; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(224,64,251,0.3);
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(224,64,251,0.45); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  .btn-danger { background: rgba(255,23,68,0.1); color: var(--red); border: 1px solid rgba(255,23,68,0.2); }
+  .btn-danger:hover { background: rgba(255,23,68,0.2); }
+
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 20px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.3px; }
+
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  .form-input:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .form-textarea { resize: vertical; min-height: 90px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* ── Campaign list ── */
+  .campaign-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+
+  .campaign-card:hover { border-color: rgba(224,64,251,0.3); }
+
+  .campaign-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .campaign-info { flex: 1; min-width: 0; }
+  .campaign-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .campaign-post-id { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-family: monospace; }
+
+  .keywords-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+  .keyword-chip {
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 12px;
+    background: rgba(124,77,255,0.15);
+    color: #b39ddb;
+    border: 1px solid rgba(124,77,255,0.25);
+  }
+
+  .campaign-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: flex-start; }
+
+  /* ── Toggle ── */
+  .toggle {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    cursor: pointer;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 100px;
+    transition: 0.3s;
+  }
+
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.3s;
+  }
+
+  .toggle input:checked + .toggle-slider { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .badge-active { background: rgba(0,230,118,0.12); color: var(--green); }
+  .badge-inactive { background: rgba(255,23,68,0.1); color: var(--red); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(20px);
+    transition: transform 0.25s;
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+  }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  /* ── Post preview ── */
+  .post-preview {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 12px;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .post-preview.visible { display: flex; }
+  .post-preview-thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--border); }
+  .post-preview-caption { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ── Toast ── */
+  .toast-container {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .toast {
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    min-width: 240px;
+    animation: toast-in 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @keyframes toast-in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+  .toast-success { background: rgba(0,230,118,0.15); border: 1px solid rgba(0,230,118,0.25); color: var(--green); }
+  .toast-error   { background: rgba(255,23,68,0.15);  border: 1px solid rgba(255,23,68,0.25);  color: var(--red); }
+  .toast-info    { background: rgba(224,64,251,0.12); border: 1px solid rgba(224,64,251,0.2);  color: var(--accent); }
+
+  /* ── Pages ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .empty-state-text { font-size: 14px; line-height: 1.6; max-width: 320px; margin: 0 auto 24px; }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Notice ── */
+  .notice {
+    background: rgba(124,77,255,0.1);
+    border: 1px solid rgba(124,77,255,0.25);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 13px;
+    color: #b39ddb;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .notice strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    InstaFlow
+  </div>
+
+  <a class="nav-item" data-page="campaigns" href="#">
+    <span class="nav-icon">🎯</span> Campaigns
+  </a>
+  <a class="nav-item" data-page="settings" href="#">
+    <span class="nav-icon">⚙️</span> Settings
+  </a>
+
+  <div class="sidebar-bottom">
+    <div class="status-pill">
+      <div class="status-dot"></div> Webhook Active
+    </div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Campaigns</div>
+    <button class="btn btn-primary" id="topbarAction" onclick="openModal()">
+      + New Campaign
+    </button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label">Total Campaigns</div>
+      <div class="stat-value" id="statTotal">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Campaigns</div>
+      <div class="stat-value" id="statActive">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Comments Processed</div>
+      <div class="stat-value" id="statProcessed">—</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Campaigns page -->
+    <div class="page active" id="page-campaigns">
+      <div id="campaignList"></div>
+    </div>
+
+    <!-- Settings page -->
+    <div class="page" id="page-settings">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Instagram Credentials</div>
+        </div>
+
+        <div class="notice">
+          <strong>⚠️ DM Limitation:</strong> Instagram's Graph API only allows sending DMs to users who have previously messaged your business, or if you have the <code>instagram_manage_messages</code> permission with approved use case. See the README for details on how to apply.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Long-lived User Access Token</label>
+          <input type="password" class="form-input" id="cfg_token" placeholder="EAAGm..."/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Facebook Page ID</label>
+            <input type="text" class="form-input" id="cfg_page" placeholder="123456789"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Instagram Business Account ID</label>
+            <input type="text" class="form-input" id="cfg_igid" placeholder="987654321"/>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveConfig()">Save Credentials</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Webhook Info</div></div>
+        <p style="font-size:14px;color:var(--muted);line-height:1.7;">
+          Configure your Facebook Developer App to send webhook events to:<br/>
+          <code style="background:var(--surface2);padding:4px 10px;border-radius:6px;color:var(--accent);">
+            POST https://your-domain.com/webhook/instagram
+          </code><br/><br/>
+          For webhook verification, set your verify token in <code>.env</code> as <code>WEBHOOK_VERIFY_TOKEN</code>.
+          Subscribe to the <strong>comments</strong> field on your Instagram account.
+        </p>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- Campaign Modal -->
+<div class="modal-overlay" id="campaignModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">New Campaign</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <input type="hidden" id="editId"/>
+
+    <div class="form-group">
+      <label class="form-label">Campaign Name</label>
+      <input type="text" class="form-input" id="f_name" placeholder="Summer promo — link in DM"/>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Instagram Post ID</label>
+      <input type="text" class="form-input" id="f_post_id" placeholder="17854360229135492" onblur="fetchPostPreview()"/>
+      <div class="post-preview" id="postPreview">
+        <img class="post-preview-thumb" id="previewThumb" src="" alt=""/>
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Post Preview</div>
+          <div class="post-preview-caption" id="previewCaption"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Trigger Keywords <span style="color:var(--muted);font-weight:400;">(comma-separated, case-insensitive)</span></label>
+      <input type="text" class="form-input" id="f_keywords" placeholder="link, info, send me, dm me"/>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Comment Reply</label>
+      <textarea class="form-textarea" id="f_comment" placeholder="Hey! Check your DMs, I just sent you the link 🎉"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">DM Message</label>
+      <textarea class="form-textarea" id="f_dm" placeholder="Hi! Here's the link you requested: https://..."></textarea>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+      <label class="toggle">
+        <input type="checkbox" id="f_active" checked/>
+        <div class="toggle-slider"></div>
+      </label>
+      <span style="font-size:14px;color:var(--muted);">Active</span>
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCampaign()" id="saveBtn">Save Campaign</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let currentPage = '{{ page }}';
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  navigateTo(currentPage);
+  loadStats();
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      navigateTo(el.dataset.page);
+    });
+  });
+});
+
+function navigateTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const pageEl = document.getElementById('page-' + page);
+  if (pageEl) pageEl.classList.add('active');
+
+  const navEl = document.querySelector(`[data-page="${page}"]`);
+  if (navEl) navEl.classList.add('active');
+
+  const topbarAction = document.getElementById('topbarAction');
+  const statsRow = document.getElementById('statsRow');
+
+  if (page === 'campaigns') {
+    document.getElementById('pageTitle').textContent = 'Campaigns';
+    topbarAction.style.display = 'inline-flex';
+    statsRow.style.display = 'flex';
+    loadCampaigns();
+  } else {
+    document.getElementById('pageTitle').textContent = 'Settings';
+    topbarAction.style.display = 'none';
+    statsRow.style.display = 'none';
+    loadConfig();
+  }
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const data = await apiFetch('/api/stats');
+    document.getElementById('statTotal').textContent = data.total_campaigns;
+    document.getElementById('statActive').textContent = data.active_campaigns;
+    document.getElementById('statProcessed').textContent = data.total_processed;
+  } catch {}
+}
+
+// ── Campaigns ──────────────────────────────────────────────────────────────
+async function loadCampaigns() {
+  const list = document.getElementById('campaignList');
+  list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:20px 0;">Loading...</div>';
+  try {
+    const campaigns = await apiFetch('/api/campaigns');
+    if (!campaigns.length) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">🎯</div>
+          <div class="empty-state-title">No campaigns yet</div>
+          <div class="empty-state-text">Create your first campaign to start automating Instagram comment replies and DMs.</div>
+          <button class="btn btn-primary" onclick="openModal()">+ New Campaign</button>
+        </div>`;
+      return;
+    }
+    list.innerHTML = campaigns.map(renderCampaign).join('');
+  } catch(e) {
+    list.innerHTML = `<div style="color:var(--red);font-size:14px;">Failed to load campaigns.</div>`;
+  }
+}
+
+function renderCampaign(c) {
+  const thumb = c.post_thumbnail
+    ? `<img class="campaign-thumb" src="${c.post_thumbnail}" alt=""/>`
+    : `<div class="campaign-thumb">📸</div>`;
+
+  const keywords = c.keyword_list.map(k =>
+    `<span class="keyword-chip">${escHtml(k)}</span>`
+  ).join('');
+
+  const badge = c.is_active
+    ? `<span class="badge badge-active">● Active</span>`
+    : `<span class="badge badge-inactive">● Inactive</span>`;
+
+  return `
+  <div class="campaign-card" id="campaign-${c.id}">
+    ${thumb}
+    <div class="campaign-info">
+      <div class="campaign-name">${escHtml(c.name)} ${badge}</div>
+      <div class="campaign-post-id">Post ID: ${escHtml(c.post_id)}</div>
+      <div class="keywords-row">${keywords}</div>
+      <div style="font-size:12px;color:var(--muted);">
+        Reply: <em>${escHtml(c.comment_reply.slice(0,60))}${c.comment_reply.length>60?'…':''}</em>
+      </div>
+    </div>
+    <div class="campaign-actions">
+      <label class="toggle" title="${c.is_active?'Deactivate':'Activate'}">
+        <input type="checkbox" ${c.is_active?'checked':''} onchange="toggleCampaign(${c.id}, this)"/>
+        <div class="toggle-slider"></div>
+      </label>
+      <button class="btn btn-ghost btn-sm" onclick="editCampaign(${c.id})">Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteCampaign(${c.id})">Delete</button>
+    </div>
+  </div>`;
+}
+
+async function toggleCampaign(id, checkbox) {
+  try {
+    const data = await apiFetch(`/api/campaigns/${id}/toggle`, { method: 'POST' });
+    toast(`Campaign ${data.is_active ? 'activated' : 'deactivated'}`, data.is_active ? 'success' : 'info');
+    loadCampaigns();
+    loadStats();
+  } catch {
+    toast('Toggle failed', 'error');
+    checkbox.checked = !checkbox.checked;
+  }
+}
+
+async function deleteCampaign(id) {
+  if (!confirm('Delete this campaign? This cannot be undone.')) return;
+  try {
+    await apiFetch(`/api/campaigns/${id}`, { method: 'DELETE' });
+    toast('Campaign deleted', 'info');
+    loadCampaigns();
+    loadStats();
+  } catch {
+    toast('Delete failed', 'error');
+  }
+}
+
+async function editCampaign(id) {
+  try {
+    const c = await apiFetch(`/api/campaigns/${id}`);
+    document.getElementById('editId').value = id;
+    document.getElementById('modalTitle').textContent = 'Edit Campaign';
+    document.getElementById('f_name').value = c.name;
+    document.getElementById('f_post_id').value = c.post_id;
+    document.getElementById('f_keywords').value = c.keywords;
+    document.getElementById('f_comment').value = c.comment_reply;
+    document.getElementById('f_dm').value = c.dm_message;
+    document.getElementById('f_active').checked = c.is_active;
+
+    if (c.post_thumbnail) {
+      document.getElementById('previewThumb').src = c.post_thumbnail;
+      document.getElementById('previewCaption').textContent = c.post_caption?.slice(0,120) || '';
+      document.getElementById('postPreview').classList.add('visible');
+    }
+
+    openModal();
+  } catch {
+    toast('Failed to load campaign', 'error');
+  }
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('campaignModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('campaignModal').classList.remove('open');
+  document.getElementById('editId').value = '';
+  document.getElementById('modalTitle').textContent = 'New Campaign';
+  ['f_name','f_post_id','f_keywords','f_comment','f_dm'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_active').checked = true;
+  document.getElementById('postPreview').classList.remove('visible');
+}
+
+async function saveCampaign() {
+  const editId = document.getElementById('editId').value;
+  const payload = {
+    name: document.getElementById('f_name').value.trim() || 'Untitled Campaign',
+    post_id: document.getElementById('f_post_id').value.trim(),
+    keywords: document.getElementById('f_keywords').value.trim(),
+    comment_reply: document.getElementById('f_comment').value.trim(),
+    dm_message: document.getElementById('f_dm').value.trim(),
+    is_active: document.getElementById('f_active').checked,
+  };
+
+  if (!payload.post_id || !payload.keywords || !payload.comment_reply || !payload.dm_message) {
+    toast('Please fill in all required fields', 'error');
+    return;
+  }
+
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.innerHTML = '<span class="spinner"></span> Saving…';
+  saveBtn.disabled = true;
+
+  try {
+    if (editId) {
+      await apiFetch(`/api/campaigns/${editId}`, { method: 'PATCH', body: payload });
+      toast('Campaign updated ✓', 'success');
+    } else {
+      await apiFetch('/api/campaigns', { method: 'POST', body: payload });
+      toast('Campaign created ✓', 'success');
+    }
+    closeModal();
+    loadCampaigns();
+    loadStats();
+  } catch(e) {
+    toast('Save failed: ' + (e.message || 'Unknown error'), 'error');
+  } finally {
+    saveBtn.innerHTML = 'Save Campaign';
+    saveBtn.disabled = false;
+  }
+}
+
+// ── Post preview ───────────────────────────────────────────────────────────
+async function fetchPostPreview() {
+  const postId = document.getElementById('f_post_id').value.trim();
+  if (!postId) return;
+
+  try {
+    const data = await apiFetch(`/api/post-preview?post_id=${postId}`);
+    if (data.thumbnail) {
+      document.getElementById('previewThumb').src = data.thumbnail;
+      document.getElementById('previewCaption').textContent = data.caption?.slice(0,120) || '(No caption)';
+      document.getElementById('postPreview').classList.add('visible');
+    }
+  } catch {
+    document.getElementById('postPreview').classList.remove('visible');
+  }
+}
+
+// ── Config ─────────────────────────────────────────────────────────────────
+async function loadConfig() {
+  try {
+    const data = await apiFetch('/api/config');
+    if (data.has_token) document.getElementById('cfg_token').placeholder = '••••••••••••••••••••';
+    document.getElementById('cfg_page').value = data.page_id || '';
+    document.getElementById('cfg_igid').value = data.instagram_account_id || '';
+  } catch {}
+}
+
+async function saveConfig() {
+  const payload = {
+    access_token: document.getElementById('cfg_token').value.trim(),
+    page_id: document.getElementById('cfg_page').value.trim(),
+    instagram_account_id: document.getElementById('cfg_igid').value.trim(),
+  };
+
+  if (!payload.access_token && !payload.page_id && !payload.instagram_account_id) {
+    toast('Please enter at least one credential', 'error');
+    return;
+  }
+
+  try {
+    await apiFetch('/api/config', { method: 'POST', body: payload });
+    toast('Credentials saved ✓', 'success');
+    document.getElementById('cfg_token').value = '';
+    document.getElementById('cfg_token').placeholder = '••••••••••••••••••••';
+  } catch {
+    toast('Failed to save', 'error');
+  }
+}
+
+// ── API helper ─────────────────────────────────────────────────────────────
+async function apiFetch(url, options = {}) {
+  const opts = {
+    method: options.method || 'GET',
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (options.body) opts.body = JSON.stringify(options.body);
+
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// ── Toasts ─────────────────────────────────────────────────────────────────
+function toast(message, type = 'info') {
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${icons[type] || ''}</span> ${escHtml(message)}`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Close modal on overlay click
+document.getElementById('campaignModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
